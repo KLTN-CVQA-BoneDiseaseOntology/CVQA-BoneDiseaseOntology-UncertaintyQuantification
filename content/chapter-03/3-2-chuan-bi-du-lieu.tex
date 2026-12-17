@@ -1,0 +1,23 @@
+\section{Chuẩn bị dữ liệu}
+Để kết hợp hiệu quả ba mô-đun có bản chất khác biệt gồm LobA (trích xuất đặc trưng thị giác và định vị tổn thương), MMCAP (dung hợp đa phương thức và tri thức) và LLaVA-Med (suy luận ngôn ngữ y khoa), hệ thống áp dụng chiến lược huấn luyện phân tầng theo lộ trình (Progressive / Multi-stage Training) thay vì huấn luyện đồng thời trên một tập dữ liệu phẳng. 
+
+Cách tiếp cận này kế thừa nguyên lý căn chỉnh đa phương thức từng bước đã được chứng minh hiệu quả trong LLaVA-Med [1] và HuatuoGPT-Vision [2], nhằm ngăn chặn hiện tượng nhiễu gradient từ các khối khởi tạo mới phá hỏng tri thức y khoa gốc của mô hình ngôn ngữ (Catastrophic Forgetting), đồng thời tránh việc số lượng lớn mẫu phân loại đơn giản áp đảo tác vụ suy luận phức tạp. 
+
+Quá trình huấn luyện được chia thành ba giai đoạn nối tiếp tương ứng với ba tầng dữ liệu chuẩn hóa:
+
+\begin{itemize}
+    \item Giai đoạn 1 - Tiền huấn luyện thị giác và định vị (trên Tier 1): \\
+        Chỉ mở khóa khối LobA (đóng băng MMCAP và LLaVA-Med) để học đặc trưng giải phẫu cơ xương khớp và dự đoán tọa độ vùng tổn thương (Bounding Box) theo 5 nhóm cơ chế bệnh sinh. 
+        Đầu ra là trọng số nền tảng `ckpt-stage1.pt`.
+    \item Giai đoạn 2 - Căn chỉnh không gian đa phương thức (trên Tier 2): \\
+    Nạp trọng số từ Giai đoạn 1, đóng băng cả LobA và LLaVA-Med, chỉ mở khóa MMCAP để học cách ánh xạ đặc trưng vùng tổn thương sang không gian từ vựng y khoa thông qua các cặp hỏi-đáp đơn lượt (Single-turn VQA). 
+    Đầu ra là ckpt-stage2.pt.
+    \item Giai đoạn 3 - Tinh chỉnh hội thoại đa lượt và giải thích bằng chứng (trên Tier 3): \\
+    Mở khóa MMCAP và tinh chỉnh LLaVA-Med bằng kỹ thuật LoRA (giữ nguyên LobA) trên tập Bone-CVQA. 
+    Mô hình học cách duy trì ngữ cảnh hội thoại nhiều lượt, truy xuất đồ thị con từ Bone Disease Ontology (kế thừa hướng tiếp cận gắn kết đồ thị tri thức của SLAKE) và sinh lời giải thích kèm định vị bằng chứng tương tự nguyên lý của MAIRA-2 [4].
+    Nhằm xử lý tính không đồng nhất về nhãn giữa các nguồn dữ liệu (tương tự chiến lược hợp nhất đa nhiệm trong Med-PaLM M [5]), hệ thống tích hợp cơ chế che mặt nạ hàm mất mát (Task-Masked Optimization) với các biến chỉ thị nhị phân 
+    $\mathbb{I}_{(\cdot)} \in \{0, 1\}$:
+    $$\mathcal{L}_{\text{total}} = \lambda_{\text{loc}}\mathbb{I}_{\text{loc}}\mathcal{L}_{\text{loc}} + \lambda_{\text{align}}\mathcal{L}_{\text{align}} + \lambda_{\text{ans}}\mathbb{I}_{\text{ans}}\mathcal{L}_{\text{ans}} + \lambda_{\text{rat}}\mathbb{I}_{\text{rat}}\mathcal{L}_{\text{rat}} + \lambda_{\text{kg}}\mathbb{I}_{\text{kg}}\mathcal{L}_{\text{kg}}$$
+\end{itemize}
+
+Cơ chế này đảm bảo các nhánh bị khuyết nhãn (ví dụ: mẫu Tier 1 thiếu hội thoại hoặc mẫu Tier 2 thiếu tọa độ BBox) sẽ tự động tắt gradient tương ứng, giúp toàn bộ hệ thống hội tụ ổn định về một mô hình suy luận duy nhất (ckpt-final.pt) cho giai đoạn kiểm thử và triển khai thực tế.

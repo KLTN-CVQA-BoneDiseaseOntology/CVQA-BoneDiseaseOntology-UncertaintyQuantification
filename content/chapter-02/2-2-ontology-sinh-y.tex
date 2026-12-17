@@ -1,0 +1,43 @@
+\section{Ontology trong lĩnh vực sinh y}
+
+\subsection{Định nghĩa và vai trò của ontology}
+Theo Noy và McGuinness \cite{ref11}, ontology (bản thể học) là một mô tả hình thức và tường minh về các khái niệm trong một lĩnh vực và quan hệ giữa chúng, bao gồm các thành phần là lớp (classes), thuộc tính (properties) và ràng buộc thuộc tính (facets). Ontology cung cấp từ vựng chung để con người và tác tử phần mềm (software agent) chia sẻ và tái sử dụng tri thức trong một lĩnh vực thay vì chỉ tập hợp các tên gọi riêng lẻ.
+
+Theo 2 tác giả này, các lớp được tổ chức thành phân cấp và được mô tả bằng thuộc tính và ràng buộc \cite{ref11}. Trong phạm vi đề tài, các thành phần này được cụ thể hóa như sau:
+\begin{itemize}
+    \item \textbf{Lớp:} Các tập hợp đối tượng (ví dụ: Tế bào, Bệnh lý).
+    \item \textbf{Quan hệ phân cấp:} Mối quan hệ \texttt{is\_a} để xây dựng cây phân cấp và kích hoạt tính kế thừa.
+    \item \textbf{Quan hệ phi phân cấp:} Các mối quan hệ liên kết ngữ nghĩa giữa các lớp không mang tính phân cấp (ví dụ: \texttt{part\_of}, \texttt{located\_in}).
+    \item \textbf{Thuộc tính dữ liệu:} Các đặc điểm nội tại mang giá trị cụ thể.
+    \item \textbf{Các ràng buộc logic và tiên đề:} Các quy tắc ràng buộc miền giá trị và suy diễn logic.
+\end{itemize}
+
+Trong sinh y học, ontology có bốn vai trò liên quan trực tiếp đến việc tổ chức tri thức:
+\begin{itemize}
+    \item \textbf{Chuẩn hóa tri thức:} thống nhất định nghĩa và cách gọi khái niệm, hạn chế việc biểu diễn các tên đồng nghĩa thành những lớp khác nhau \cite{ref11}.
+    \item \textbf{Khả năng tương tác ngữ nghĩa giữa nhiều ontology:} giúp các hệ thống trao đổi thông tin theo cùng ý nghĩa chứ không chỉ cùng định dạng. OBO Foundry, một cộng đồng phát triển các ontology có khả năng tương tác và tái sử dụng trong lĩnh vực sinh học và y học, thúc đẩy điều này bằng các nguyên tắc phát triển chung và các quan hệ được định nghĩa rõ ràng, nhất quán \cite{ref12}.
+    \item \textbf{Tích hợp tri thức:} tạo cơ sở ngữ nghĩa để liên kết dữ liệu từ nhiều nguồn \cite{ref12}.
+    \item \textbf{Hỗ trợ phân tích và khai thác tri thức:} các mô tả tường minh về khái niệm và quan hệ tạo cơ sở cho việc phân tích tri thức trong lĩnh vực, đồng thời cho phép các phương pháp giải quyết vấn đề và tác tử phần mềm khai thác cơ sở tri thức \cite{ref11}.
+\end{itemize}
+
+Đối với bài toán Med-CVQA X-quang xương dựa trên Ontology Bệnh lý Xương, ontology được đề xuất sẽ cần 3 phần tri thức: bệnh lý và chấn thương, giải phẫu, và dấu hiệu hình ảnh.
+
+\subsection{Ontology về bệnh lý và chấn thương}
+SNOMED CT (Systematized Nomenclature of Medicine -- Clinical Terms) là hệ thống thuật ngữ lâm sàng có cấu trúc, hướng đến việc biểu diễn và chuẩn hóa thông tin trong chăm sóc sức khỏe. Theo Bodenreider và cộng sự \cite{ref13}, SNOMED CT được phát triển trên cơ sở hợp nhất SNOMED Reference Terminology (SNOMED RT) và Clinical Terms Version 3 của Vương quốc Anh. SNOMED CT bao gồm nhiều nhóm khái niệm như bệnh lý, phát hiện lâm sàng, thủ thuật và cấu trúc cơ thể. Nội dung được tổ chức thông qua các khái niệm, mô tả thuật ngữ và quan hệ. Trong đó, các mô tả chủ yếu là nhãn dùng để gọi tên khái niệm, không đồng nghĩa với định nghĩa bằng văn bản.
+
+Về mặt biểu diễn, SNOMED CT sử dụng nền tảng logic mô tả (description logic); mô hình khái niệm quy định những loại quan hệ được phép sử dụng và miền giá trị tương ứng \cite{ref13}. Nhờ đó, ý nghĩa của khái niệm có thể được biểu diễn bằng các quan hệ hình thức thay vì chỉ thông qua tên gọi. Bodenreider và cộng sự \cite{ref13} minh họa cách biểu diễn này bằng khái niệm viêm khớp (Arthritis, mã 3723001). Trong định nghĩa hình thức được trình bày, khái niệm này được mô tả như một bệnh lý có hình thái tổn thương là viêm (Inflammation) thông qua thuộc tính \textit{Associated morphology} và vị trí bị ảnh hưởng là cấu trúc khớp (Joint structure) thông qua thuộc tính \textit{Finding site}. Ví dụ này cho thấy SNOMED CT không chỉ tổ chức các tên bệnh mà còn liên kết tình trạng bệnh lý với bất thường hình thái và vị trí giải phẫu. Các tác giả cũng trình bày khả năng khai thác biểu diễn OWL và các công cụ suy luận logic mô tả, qua đó cho thấy tiềm năng xử lý tự động các định nghĩa hình thức của khái niệm \cite{ref13}. \\
+Xét trong phạm vi Med-CVQA X-quang xương, tri thức về bệnh lý và chấn thương cần được biểu diễn bằng các khái niệm có ý nghĩa rõ ràng và gắn với vị trí giải phẫu liên quan. Từ phạm vi nội dung và cách biểu diễn quan hệ được trình bày trong các tài liệu đã khảo sát \cite{ref13}, có thể thấy SNOMED CT là tài nguyên phù hợp để tìm hiểu và khai thác tri thức về bệnh lý và chấn thương cho khóa luận.
+
+\subsection{Ontology về giải phẫu}
+Các ontology giải phẫu cung cấp biểu diễn có cấu trúc về các bộ phận cơ thể và quan hệ giữa chúng, làm cơ sở để gắn tri thức bệnh lý với vị trí giải phẫu. Hai tài nguyên tiêu biểu là Foundational Model of Anatomy (FMA), tập trung vào cơ thể người, và Uberon, hướng đến tích hợp giải phẫu giữa nhiều loài \cite{ref14, ref15}.
+
+Theo Rosse và Mejino \cite{ref14}, FMA là ontology tham chiếu mô tả tổ chức cấu trúc của cơ thể người, bao quát từ mức phân tử, tế bào đến mô, cơ quan và các bộ phận cơ thể. FMA biểu diễn cả quan hệ phân loại và quan hệ cấu thành, cho phép phân biệt một cấu trúc thuộc loại nào với cấu trúc đó là bộ phận của cấu trúc nào. Chẳng hạn, đốt sống cổ là một loại đốt sống (\texttt{is\_a}) và đồng thời là bộ phận của cột sống cổ (\texttt{part\_of}). Bài báo dùng chính ví dụ này để minh họa nguyên tắc biểu diễn quan hệ ở mức chi tiết nhất có thể \cite{ref14}.
+
+Trong khi đó, Uberon hỗ trợ tích hợp dữ liệu người với dữ liệu sinh vật mô hình và suy luận liên loài. Để áp dụng cho nhiều nhóm sinh vật, một số định nghĩa từ FMA được khái quát hóa trong Uberon; đồng thời, trong so sánh được công bố năm 2012, Mungall và cộng sự nhận xét FMA có mức độ chi tiết cao hơn Uberon \cite{ref15}.
+
+Xét trong phạm vi Med-CVQA X-quang xương trên người của khóa luận, yêu cầu trọng tâm là mô tả chi tiết các cấu trúc xương và quan hệ giải phẫu ở người thay vì đối chiếu cấu trúc giữa các loài. FMA tập trung vào mô hình hóa cơ thể người và được nhận xét có mức độ chi tiết cao trong các tài liệu đã khảo sát \cite{ref14, ref15}. Từ những đặc điểm này, có thể nhận định FMA phù hợp với yêu cầu biểu diễn tri thức giải phẫu của khóa luận.
+
+\subsection{Ontology về chẩn đoán hình ảnh}
+Trong chẩn đoán hình ảnh, thuật ngữ chuẩn hóa đóng vai trò cốt lõi trong việc mô tả các quan sát lâm sàng và đảm bảo khả năng liên thông dữ liệu giữa các hệ thống phần mềm. Theo Chepelev và cộng sự \cite{ref16}, SNOMED CT là một hệ thống ontology có ứng dụng rộng rãi trong y học tổng quát, và BI-RADS là một hệ thống chuẩn hóa thuật ngữ đặc thù cho việc báo cáo hình ảnh vú. Tuy nhiên, các tác giả lưu ý rằng BI-RADS dù sở hữu một số thành phần của ontology nhưng vẫn thiếu đi biểu diễn hình thức chính xác về mặt toán học -- một yếu tố giới hạn khả năng tự động tính toán và suy luận logic của máy tính \cite{ref16}. Trong bối cảnh đó, RadLex được phát triển như một ontology chuyên biệt bởi Hiệp hội Chẩn đoán hình ảnh Bắc Mỹ (RSNA) nhằm tối ưu hóa việc tích hợp thông tin trong lâm sàng, nghiên cứu và đào tạo. Do sở hữu cấu trúc toán học chặt chẽ và được thiết kế riêng cho chẩn đoán hình ảnh, RadLex vượt trội hơn tính tổng quát của SNOMED CT và tính thủ công của BI-RADS.
+
+Theo thống kê trong bài báo \cite{ref16}, RadLex có hơn 46.000 lớp, bao gồm giải phẫu, phát hiện lâm sàng, quan sát hình ảnh và thuật ngữ chuyên khoa. Các thuật ngữ cho phép biểu diễn phương thức chụp, vị trí giải phẫu và đặc điểm tổn thương. Nhờ đó, thông tin về ảnh và các dấu hiệu được quan sát có thể được mã hóa theo cách thống nhất, thay vì chỉ lưu dưới dạng thuật ngữ không chuẩn hóa. Ngoài ra, RadLex cũng được sử dụng trong báo cáo có cấu trúc, truy xuất báo cáo và chú thích ảnh phục vụ các ứng dụng trí tuệ nhân tạo \cite{ref16}. Từ các đặc điểm này, có thể nhận định RadLex phù hợp với nhu cầu biểu diễn dấu hiệu hình ảnh trong bài toán Med-CVQA X-quang xương của khóa luận. Vai trò này bổ sung cho tri thức về bệnh lý và giải phẫu, giúp mô tả những đặc điểm quan sát được trên ảnh theo một hệ thuật ngữ thống nhất.

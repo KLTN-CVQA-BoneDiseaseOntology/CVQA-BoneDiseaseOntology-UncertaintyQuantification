@@ -1,0 +1,52 @@
+\section{Phát biểu bài toán}
+Giả định rằng mỗi cuộc hội thoại chỉ có 1 ảnh. Cho tập dữ liệu huấn luyện $\mathcal{D}=\{(I_{i},\mathcal{C}_{i})\}_{i=1}^{N}$,
+\begin{equation}
+\mathcal{C}_{i}=\{(Q_{i}^{(s)},A_{i}^{(s)},G_{i}^{(s)},R_{i}^{(s)})\}_{s=1}^{S_{i}}
+\end{equation}
+và bone disease ontology $\mathcal{K}=(V,E)$, trong đó:
+\begin{itemize}
+    \item $I_{i}\in\mathbb{R}^{H_{i}\times W_{i}\times C}$ là ảnh X-quang được sử dụng trong cuộc hội thoại thứ $i$. Ảnh có thể được trích xuất từ tệp DICOM và chuẩn hóa trước khi đưa vào mô hình.
+    \item $\mathcal{C}_{i}$ là cuộc hội thoại gồm $S_{i}$ lượt hỏi-đáp liên quan đến ảnh $I_{i}$. $Q_{i}^{(s)}=(q_{i,1}^{(s)},\dots,q_{i,T_{i}^{(s)}}^{(s)})$ là câu hỏi ở lượt thứ $s$, gồm $T_{i}^{(s)}$ token và có thể liên quan đến các lượt hội thoại trước đó.
+    \item $A_{i}^{(s)}=(a_{i,1}^{(s)},\dots,a_{i,L_{i}^{(s)}}^{(s)})$ là câu trả lời tham chiếu (ground-truth) ở lượt thứ $s$, gồm $L_{i}^{(s)}$ token.
+    \item $G_{i}^{(s)}$ là thông tin định vị tổn thương tương ứng với lượt thứ $s$, ví dụ như bounding box hoặc mặt nạ phân vùng. Thành phần này có thể không tồn tại ở mọi lượt của cuộc hội thoại thứ $i$.
+    \item $R_{i}^{(s)}=(r_{i,1}^{(s)},\dots,r_{i,M_{i}^{(s)}}^{(s)})$ là cơ sở lập luận tham chiếu (ground-truth) giải thích cho câu trả lời $A_{i}^{(s)}$, gồm $M_{i}^{(s)}$ token.
+    \item $V$ là tập các khái niệm trong Bone Disease Ontology, ví dụ như xương, vùng giải phẫu, dấu hiệu hình ảnh và bệnh lý; $E$ là tập các quan hệ giữa các khái niệm, ví dụ như \texttt{located\_at} (nằm ở vị trí) và \texttt{associated\_with} (liên quan đến).
+\end{itemize}
+
+Tại lượt thứ $s$, lịch sử hội thoại được ký hiệu là
+\begin{equation}
+\mathcal{H}_{i}^{(s)}=\{(Q_{i}^{(r)},A_{i}^{(r)})\}_{r=1}^{s-1}
+\end{equation}
+Ở lượt đầu tiên, $\mathcal{H}_{i}^{(1)}=\emptyset$. Mục tiêu là xây dựng hàm ánh xạ
+\begin{equation}
+f_{\theta}:(I,Q^{(s)},\mathcal{H}^{(s)},\mathcal{K})\longrightarrow(\hat{A}^{(s)},\hat{G}^{(s)},\hat{R}^{(s)},\hat{\mathcal{K}}^{(s)})
+\end{equation}
+($\theta$ là các tham số học được của mô hình) trong đó $\hat{A}^{(s)}$ là câu trả lời được sinh tại lượt thứ $s$, $\hat{G}^{(s)}$ là vùng ảnh liên quan đến câu trả lời, $\hat{R}^{(s)}$ là cơ sở lập luận giải thích cho câu trả lời và $\hat{\mathcal{K}}^{(s)}\subseteq\mathcal{K}$ là đồ thị con chứa các khái niệm, quan hệ được sử dụng làm bằng chứng. Điều này có nghĩa là hệ thống phải duy trì ngữ cảnh giữa các lượt hội thoại, đưa ra căn cứ thị giác, cơ sở lập luận và căn cứ tri thức tương ứng với mỗi câu trả lời.
+
+Mô hình gồm ba quá trình biểu diễn chính:
+\begin{itemize}
+    \item \textbf{Bộ mã hóa thị giác:} mã hóa ảnh để tạo tập biểu diễn vùng ảnh $H_{I}=\{h_{I,1},\dots,h_{I,M}\}$, trong đó $M$ là số vùng ảnh và $h_{I,m}$ là biểu diễn của vùng thứ $m$.
+    \item \textbf{Bộ mã hóa ngôn ngữ:} mã hóa câu hỏi hiện tại cùng lịch sử hội thoại để tạo biểu diễn ngữ cảnh $h_{\text{ctx}}^{(s)}$.
+    \item \textbf{Bộ mã hóa đồ thị:} mã hóa các nút và quan hệ trong đồ thị con được truy xuất từ ontology ở lượt thứ $s$ để tạo biểu diễn tri thức $h_{\mathcal{K}'^{(s)}}$.
+\end{itemize}
+
+Dựa trên ảnh, câu hỏi hiện tại và lịch sử hội thoại, hệ thống truy xuất một đồ thị con $\mathcal{K}'^{(s)}$ gồm các nút liên quan, sau đó căn chỉnh và hợp nhất ba nguồn thông tin để thu được biểu diễn đa phương thức $z^{(s)}$:
+\begin{equation}
+z^{(s)}=\text{Fusion}(H_{I},h_{\text{ctx}}^{(s)},h_{\mathcal{K}'^{(s)}})
+\end{equation}
+
+Biểu diễn $z^{(s)}$ được bộ giải mã sử dụng để ước lượng xác suất của câu trả lời tại lượt thứ $s$:
+\begin{equation}
+p_{\theta}(A^{(s)}|z^{(s)})=\prod_{t=1}^{L^{(s)}}p_{\theta}(a_{t}^{(s)}|a_{<t}^{(s)},z^{(s)})
+\end{equation}
+
+Tương tự, xác suất của cơ sở lập luận tại lượt thứ $s$ được xác định là:
+\begin{equation}
+p_{\theta}(R^{(s)}|A^{(s)},z^{(s)})=\prod_{t=1}^{M^{(s)}}p_{\theta}(r_{t}^{(s)}|r_{<t}^{(s)},A^{(s)},z^{(s)})
+\end{equation}
+
+Trong trường hợp huấn luyện đa nhiệm, hàm mất mát tổng quát được xác định là:
+\begin{equation}
+\mathcal{L}=\lambda_{\text{ans}}\mathcal{L}_{\text{ans}}+\lambda_{\text{rat}}\mathcal{L}_{\text{rat}}+\lambda_{\text{loc}}\mathcal{L}_{\text{loc}}+\lambda_{\text{kg}}\mathcal{L}_{\text{kg}}+\lambda_{\text{align}}\mathcal{L}_{\text{align}}
+\end{equation}
+trong đó $\mathcal{L}_{\text{ans}}$ đo sai số sinh câu trả lời, $\mathcal{L}_{\text{rat}}$ đo sai số sinh cơ sở lập luận, $\mathcal{L}_{\text{loc}}$ đo sai số định vị tổn thương, $\mathcal{L}_{\text{kg}}$ giám sát việc truy xuất tri thức và $\mathcal{L}_{\text{align}}$ khuyến khích sự tương ứng giữa vùng ảnh, ngữ cảnh hội thoại và thực thể y khoa. Các hệ số $\lambda$ kiểm soát mức đóng góp của từng mục tiêu trong quá trình tối ưu.

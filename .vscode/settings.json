@@ -1,0 +1,86 @@
+{
+  "latex-workshop.latex.tools": [
+      {
+      "name": "pdflatex",
+      "command": "pdflatex",
+      "args": [
+          "-synctex=1",
+          "-interaction=nonstopmode",
+          "-file-line-error",
+          "%DOC%"
+      ]
+      },
+      {
+      "name": "xelatex",
+      "command": "xelatex",
+      "args": [
+          "-synctex=1",
+          "-interaction=nonstopmode",
+          "-file-line-error",
+          "%DOC%"
+      ]
+      },
+      {
+      "name": "lualatex",
+      "command": "lualatex",
+      "args": [
+          "-synctex=1",
+          "-interaction=nonstopmode",
+          "-file-line-error",
+          "%DOC%"
+      ]
+      },
+      {
+      "name": "bibtex",
+      "command": "bibtex",
+      "args": [
+          "%DOCFILE%"
+      ]
+      },
+      {
+      "name": "biber",
+      "command": "biber",
+      "args": [
+          "%DOCFILE%"
+      ]
+      }
+  ],
+  "latex-workshop.latex.recipes": [
+      {
+      "name": "pdflatex -> bibtex -> pdflatex*2",
+      "tools": [
+          "pdflatex",
+          "bibtex",
+          "pdflatex",
+          "pdflatex"
+      ]
+      },
+      {
+      "name": "xelatex -> biber -> xelatex*2",
+      "tools": [
+          "xelatex",
+          "biber",
+          "xelatex",
+          "xelatex"
+      ]
+      },
+      {
+      "name": "xelatex (Nhanh - 1 lần)",
+      "tools": [
+          "xelatex"
+      ]
+      },
+      {
+      "name": "lualatex (Nhanh - 1 lần)",
+      "tools": [
+          "lualatex"
+      ]
+      }
+  ],
+  "latex-workshop.latex.recipe.default": "lastUsed",
+  "latex-workshop.view.pdf.viewer": "tab",
+  "latex-workshop.latex.autoBuild.run": "onSave",
+  "latex-workshop.latex.outDir": ".",
+  "latex-workshop.latex.rootFile.doNotPrompt": false,
+  "latex-workshop.latex.rootFile.useSubFiles": true
+}

@@ -1,0 +1,69 @@
+\section{Uncertainty-aware Medical AI}
+
+\subsection{Cơ bản về Uncertainty}
+Uncertainty biểu thị mức độ không chắc chắn của một dự đoán, có thể bắt nguồn từ nhiễu nội tại của dữ liệu hoặc giới hạn kiến thức của mô hình \cite{ref23, ref24}. Trong đó, \textit{aleatoric uncertainty} liên quan đến những bất định vốn có trong dữ liệu, chẳng hạn ảnh có chất lượng thấp hoặc tổn thương không rõ ràng, trong khi \textit{epistemic uncertainty} phản ánh giới hạn kiến thức của mô hình và có thể giảm khi bổ sung dữ liệu hoặc kiến thức phù hợp \cite{ref24}.
+
+Do uncertainty không thể quan sát trực tiếp, nó thường được ước lượng thông qua phân phối dự đoán hoặc sự biến thiên giữa nhiều lần suy luận. Các phương pháp tiêu biểu gồm Monte Carlo Dropout và Deep Ensembles, trong đó mức độ phân tán giữa các prediction được sử dụng như một tín hiệu của uncertainty \cite{ref25, ref26}. Tuy nhiên, uncertainty estimate không tự động đồng nghĩa với độ tin cậy của prediction. Do đó, cần đánh giá thêm \textit{calibration}, tức mức độ phù hợp giữa confidence mà mô hình đưa ra và xác suất chính xác thực tế \cite{ref27}.
+
+Từ góc nhìn ứng dụng, chuỗi xử lý có thể được xem như:
+\begin{equation}
+\text{Uncertainty Estimation} \longrightarrow \text{Calibration} \longrightarrow \text{Reliability} \longrightarrow \text{Decision}.
+\end{equation}
+Trong đó, confidence đã được hiệu chỉnh có thể được sử dụng để xác định liệu hệ thống nên đưa ra câu trả lời trực tiếp hay chuyển sang các cơ chế như warning, abstention hoặc expert review.
+
+\subsection{Uncertainty trong Medical Visual Question Answering}
+Trong Medical VQA, yêu cầu về reliability trở nên quan trọng vì một câu trả lời sai nhưng có confidence cao có thể gây rủi ro lớn hơn một câu trả lời sai đi kèm mức độ không chắc chắn phù hợp. Các nghiên cứu gần đây cho thấy Medical VLM/MLLM có thể xuất hiện hiện tượng \textit{overconfidence}, trong đó confidence không phản ánh chính xác khả năng trả lời thực tế \cite{ref28, ref29}.
+
+Vì vậy cần phân biệt ba khái niệm. \textit{Accuracy} phản ánh mức độ đúng của câu trả lời, \textit{confidence} biểu thị mức độ tự tin của mô hình đối với prediction, còn \textit{calibration} đánh giá mức độ tương thích giữa confidence và xác suất đúng thực tế. Một mô hình có accuracy cao vẫn có thể bị overconfident nếu đưa ra confidence cao cho những prediction sai. Các chỉ số như Expected Calibration Error (ECE), Brier Score và Negative Log-Likelihood được sử dụng để đánh giá calibration, trong khi các phương pháp post-hoc như Temperature Scaling có thể điều chỉnh confidence mà không cần huấn luyện lại toàn bộ mô hình \cite{ref27}.
+
+Trên nền tảng này, các nghiên cứu Medical VQA gần đây bắt đầu chuyển từ việc chỉ sinh câu trả lời sang đánh giá và điều chỉnh reliability của prediction. Một số phương pháp sử dụng cơ chế chất vấn hoặc mô hình chuyên gia để đánh giá lại confidence, trong khi các hướng khác phân rã uncertainty theo những thành phần ngữ nghĩa hoặc kết hợp tín hiệu hallucination và visual evidence \cite{ref28, ref29, ref30}. Những kết quả này cho thấy confidence ở output cuối cùng có thể được cải thiện, nhưng vẫn chưa hoàn toàn giải thích được uncertainty đến từ đâu.
+
+Đặc biệt, một câu trả lời có confidence cao không nhất thiết được hỗ trợ đầy đủ bởi hình ảnh hoặc tri thức y khoa. Do đó, đối với Conversational Medical VQA, uncertainty cần được xem xét không chỉ ở answer-level mà còn ở các thành phần như hình ảnh, câu hỏi, ngữ cảnh hội thoại và nguồn tri thức được sử dụng để hình thành câu trả lời.
+
+\subsection{Các phương pháp nền tảng cho Uncertainty Estimation}
+Các nghiên cứu Medical VQA về uncertainty kế thừa nhiều phương pháp từ UQ (uncertainty quantification) trong Deep Learning. Hai hướng phổ biến là Monte Carlo Dropout và Deep Ensembles.
+
+\paragraph{MC Dropout.}
+MC Dropout được đề xuất như một cách xấp xỉ Bayesian inference bằng dropout \cite{ref25}. Trong quá trình inference, dropout vẫn được bật và cùng một input được đưa qua mô hình nhiều lần. Với $T$ stochastic forward passes, mô hình tạo ra:
+\begin{equation}
+\hat{y}^{(1)},\hat{y}^{(2)},\dots,\hat{y}^{(T)}.
+\end{equation}
+Prediction trung bình có thể được tính:
+\begin{equation}
+\overline{y}=\frac{1}{T}\sum_{t=1}^{T}\hat{y}^{(t)}.
+\end{equation}
+Độ phân tán giữa các prediction cung cấp một tín hiệu uncertainty. Nếu các lần forward pass cho kết quả tương đối giống nhau, mô hình có xu hướng ổn định hơn. Ngược lại, disagreement lớn giữa các prediction có thể chỉ ra epistemic uncertainty cao.
+
+Ưu điểm của MC Dropout là không cần huấn luyện nhiều mô hình độc lập. Tuy nhiên, inference cần thực hiện nhiều forward passes, làm tăng chi phí tính toán. Ngoài ra, uncertainty thu được không tự động đồng nghĩa với calibrated confidence.
+
+\paragraph{Deep Ensembles.}
+Deep Ensembles \cite{ref26} huấn luyện nhiều mô hình độc lập với các initialization hoặc stochasticity khác nhau. Với $K$ mô hình, mỗi mô hình tạo ra một predictive distribution $p_{k}(y|x)$. Predictive distribution của ensemble có thể được tính bằng:
+\begin{equation}
+p(y|x)=\frac{1}{K}\sum_{k=1}^{K}p_{k}(y|x).
+\end{equation}
+Sự khác biệt giữa các model prediction cung cấp một tín hiệu về epistemic uncertainty. Khi các mô hình đưa ra các prediction khác nhau, input có thể nằm ở vùng mà mô hình chưa học tốt.
+
+Deep Ensembles thường cho kết quả uncertainty và calibration tốt hơn nhiều baseline deterministic trong nhiều bài toán, đồng thời có khả năng phản ứng tốt hơn với một số dạng distribution shift. Tuy nhiên, phương pháp yêu cầu huấn luyện và lưu trữ nhiều mô hình, do đó chi phí tính toán cao hơn.
+
+Đối với Medical VQA, ensemble có thể được sử dụng ở vision encoder, answer decoder hoặc các module uncertainty riêng biệt. Tuy nhiên, nếu chỉ áp dụng ensemble ở output thì vẫn chưa giải quyết được vấn đề xác định uncertainty đến từ image, question hay knowledge.
+
+\subsection{Limitation và Research Gap}
+Từ các nghiên cứu hiện có, có thể xác định một số khoảng trống chính:
+\begin{itemize}
+    \item \textbf{Thứ nhất, multi-source uncertainty.} Phần lớn phương pháp tập trung vào confidence hoặc uncertainty ở answer-level, trong khi Medical VQA là một hệ thống đa thành phần gồm image, question, conversation và knowledge. Vì vậy, một confidence duy nhất khó chỉ ra nguồn gây ra sự không chắc chắn.
+    \item \textbf{Thứ hai, knowledge-aware uncertainty.} Trong hệ thống có sử dụng Bone Disease Ontology, uncertainty còn có thể phát sinh trong quá trình entity linking, knowledge retrieval hoặc khi bằng chứng từ ontology không đầy đủ hoặc mâu thuẫn với visual evidence. Thành phần này chưa được thể hiện rõ trong các cơ chế answer-level calibration hiện tại.
+    \item \textbf{Thứ ba, uncertainty chưa đồng nghĩa với reliability.} Confidence cao không đảm bảo câu trả lời được hỗ trợ bởi bằng chứng phù hợp và cũng không loại bỏ hallucination. Do đó, uncertainty estimation cần được kết hợp với calibration và kiểm tra sự nhất quán giữa prediction và evidence \cite{ref29}.
+    \item \textbf{Thứ tư, khả năng tổng quát dưới distribution shift.} Medical VQA có thể gặp sự khác biệt về thiết bị chụp, cơ sở y tế, chất lượng ảnh hoặc các bệnh lý hiếm. Trong những trường hợp này, confidence của mô hình có thể không còn phản ánh đúng reliability.
+    \item \textbf{Thứ năm, thiếu kết nối trực tiếp với hành động an toàn.} Nhiều nghiên cứu đánh giá uncertainty như một metric nhưng chưa chuyển nó thành cơ chế kiểm soát ở cấp hệ thống. Đối với ứng dụng y tế, uncertainty cần được sử dụng để quyết định khi nào có thể trả lời, khi nào cần cảnh báo và khi nào nên abstain hoặc chuyển sang expert review.
+\end{itemize}
+
+\paragraph{Định hướng giải pháp đề xuất.}
+Từ các khoảng trống trên, luận văn hướng tới một khung Multi-source, Knowledge-aware và Action-oriented Uncertainty cho Conversational Medical VQA. Thay vì chỉ dựa trên confidence của câu trả lời cuối cùng, hệ thống kết hợp các tín hiệu từ hình ảnh, câu hỏi, tri thức và prediction, sau đó hiệu chỉnh reliability và chuyển kết quả thành cơ chế quyết định:
+\begin{equation}
+\text{Multi-source UQ} \longrightarrow \text{Calibration} \longrightarrow \text{Reliability} \longrightarrow 
+\begin{cases}
+\text{Answer} + \text{Evidence}, & \text{high reliability}, \\
+\text{Warning / Abstention}, & \text{low reliability}.
+\end{cases}
+\end{equation}
+Cách tiếp cận này chuyển mục tiêu từ một hệ thống chỉ ``answer-oriented'' sang hệ thống ``reliability- and decision-oriented'', phù hợp hơn với yêu cầu của Medical AI.

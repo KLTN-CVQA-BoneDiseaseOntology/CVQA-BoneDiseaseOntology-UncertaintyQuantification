@@ -1,0 +1,187 @@
+\section{Tổng quan hệ thống}
+Tương tự quy trình phát triển của nhiều hệ thống Deep Learning, hệ thống của chúng em được thiết kế theo mô hình hai giai đoạn gồm Offline Training và Online Inference. 
+Xét về mặt chức năng, toàn bộ pipeline được tổ chức thành 6 phần xử lý chính, bao gồm Image Processing, Question Processing, Bone Disease Ontology Processing, Cross-modal Fusion, Answer Generation và Multi-task learning ở quá trình offline. 
+Cách phân chia này kế thừa trực tiếp kiến trúc tổng quát được trình bày trong Medical Visual Question Answering: A Survey (2023) [?], trong đó ba nguồn thông tin chính gồm ảnh, câu hỏi và tri thức được biểu diễn riêng biệt trước khi được hợp nhất để sinh câu trả lời. 
+Trên cơ sở đó, luận văn mở rộng thêm các thành phần Bone Disease Ontology và Uncertainty AI nhằm xây dựng một hệ thống Conversational VQA có khả năng giải thích và đánh giá độ tin cậy của kết quả suy luận.
+
+\subsection{Giai đoạn huấn luyện (offline)}
+
+Giai đoạn này huấn luyện mô hình trên dữ liệu gán nhãn nhằm tối ưu các mục tiêu học biểu diễn đa phương thức, đồng thời đóng đóng băng/lưu trữ tham số để phục vụ suy luận sau đó.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{img/pipeline-offline.jpg}
+  \caption{Framework của hệ thống trong giai đoạn huấn luyện (offline).}
+\end{figure}
+
+\subsubsection{Image Processing}
+
+Chức năng của phần này là chuyển đổi ảnh X-quang thành các biểu diễn đặc trưng vector, đồng thời xác định vùng nghi ngờ tổn thương để làm cơ sở cho các bước suy luận tiếp theo. 
+Khối này bao gồm 5 module: DICOM preprocessing, Vision Encoder, Lesion Localization, ROI Features và Global Visual Embedding. 
+Mỗi module sẽ trình bày: mục đích, input, output, các thao tác nào được thực hiện, kế thừa gì từ bước trước, giúp đỡ gì cho bước sau.
+
+\paragraph{1. DICOM Preprocessing}
+
+Mục đích của khối DICOM Preprocessing là chuyển đổi dữ liệu ảnh thô thành biểu diễn thống nhất, bảo toàn các đặc trưng giải phẫu quan trọng và đáp ứng yêu cầu đầu vào của mô hình học sâu. 
+Đầu vào của khối là tệp DICOM chứa ảnh X-quang xương kèm theo các thông tin metadata như kích thước, độ sâu bit và tham số thu nhận. Đầu ra của khối là ảnh X-quang đã được chuẩn hóa về cường độ sáng và kích thước khung hình. 
+Do là bước tiếp nhận đầu tiên trong pipeline, khối này kế thừa trực tiếp dữ liệu thô từ nguồn cấp mà không phụ thuộc vào bất kỳ module nào trước đó. 
+Các thao tác thực hiện bao gồm giải mã tệp DICOM để thu ma trận điểm ảnh, áp dụng windowing điều chỉnh dải cường độ phù hợp với mô xương, chuẩn hóa giá trị điểm ảnh, thay đổi kích thước ảnh theo chuẩn backbone và loại bỏ hoặc chuẩn hóa các metadata không cần thiết. 
+Bước này giúp loại bỏ sai biệt giữa các thiết bị chụp từ nhiều bệnh viện khác nhau, cung cấp ảnh đầu vào đã đạt chuẩn cho khối bộ mã hóa thị giác (Vision Encoder).
+
+\paragraph{2. Vision Encoder (BiomedCLIP) [1]}
+
+Mục đích của module Vision Encoder là học các biểu diễn thị giác giàu ngữ nghĩa, phản ánh chi tiết cấu trúc giải phẫu và các dấu hiệu bệnh lý trên ảnh X-quang. Đầu vào của module là ảnh X-quang đã qua chuẩn hóa từ bước tiền xử lý DICOM. Đầu ra của module bao gồm tập vector đặc trưng thị giác dạng embedding của từng patch và embedding toàn cục của toàn bộ bức ảnh. Module này kế thừa trực tiếp dữ liệu ảnh sạch từ khối DICOM Preprocessing và sử dụng kiến trúc tiền huấn luyện của BiomedCLIP. Thao tác thực hiện bao gồm việc chia ảnh thành các patch nhỏ, sau đó đưa qua mạng Vision Transformer để trích xuất các không gian vector chứa thông tin cấu trúc và bất thường. Kết quả đặc trưng thị giác sinh ra từ module này sẽ làm nguồn dữ liệu đầu vào trực tiếp phục vụ cho hai nhánh tiếp theo là định vị tổn thương (Lesion Localization) và tạo biểu diễn toàn cục (Global Visual Embedding).
+
+\paragraph{4. Lesion Localization / Grounding (LobA) [2]}
+
+Mục đích của module này là xác định và khoanh vùng các vị trí nghi ngờ có tổn thương trước khi thực hiện sinh câu trả lời, nhằm giúp mô hình tập trung vào vùng bệnh lý và giảm thiểu nhiễu từ các khu vực không liên quan. Đầu vào của module là tập các vector đặc trưng thị giác trung gian do Vision Encoder cung cấp. Đầu ra của module là vùng quan tâm (Region of Interest - ROI) được biểu diễn dưới dạng bounding box hoặc attention map. Module này kế thừa các đặc trưng thị giác được trích xuất từ Vision Encoder và áp dụng cơ chế định vị từ phương pháp Localizing Before Answering (LobA). Quá trình xử lý thực hiện dự đoán vị trí bất thường thông qua một nhánh grounding học song song, trong đó vị trí dự đoán được tối ưu hóa bằng cách so sánh với nhãn tổn thương trong giai đoạn huấn luyện. Đầu ra ROI của module này phục vụ trực tiếp cho module ROI Features để tiếp tục trích xuất các đặc trưng chi tiết tại vùng tổn thương.
+
+\paragraph{5. ROI Features}
+
+Mục đích của module này là chuyển đổi vùng tổn thương đã được định vị thành biểu diễn đặc trưng cục bộ, phục vụ cho quá trình hợp nhất đa phương thức và tăng khả năng giải thích cho mô hình. Đầu vào của module bao gồm vùng quan tâm (ROI) từ module Lesion Localization kết hợp với các đặc trưng thị giác tương ứng từ Vision Encoder. Đầu ra của module là tập vector đặc trưng cục bộ (ROI Features). Module này kế thừa đồng thời thông tin vùng từ Lesion Localization và dữ liệu đặc trưng từ Vision Encoder chứ không thực hiện suy luận độc lập. Thao tác thực hiện bao gồm việc áp dụng phép pooling trên các patch thuộc vùng tổn thương theo cơ chế grounding của LobA, sau đó ánh xạ các đặc trưng này về cùng không gian biểu diễn với ngôn ngữ và tri thức. Tập ROI Features đầu ra sẽ giúp cung cấp thông tin tổn thương chi tiết cho khối truy xuất ontology (Ontology Retriever) và khối hợp nhất đa phương thức (Cross-modal Fusion).
+
+\paragraph{6. Global Visual Embedding}
+
+Mục đích của module này là duy trì biểu diễn tổng thể của toàn bộ bức ảnh nhằm bảo toàn bối cảnh giải phẫu và cấu trúc xương chung, hỗ trợ trả lời các câu hỏi mang tính bao quát. Đầu vào của module là embedding toàn ảnh do Vision Encoder tạo ra. Đầu ra của module là vector Global Visual Embedding đại diện cho ngữ cảnh toàn cục. Module này kế thừa trực tiếp kết quả embedding từ Vision Encoder và hoàn toàn độc lập với module định vị tổn thương. Thao tác thực hiện bao gồm việc trích xuất vector đại diện từ CLS token hoặc áp dụng cơ chế pooling trên toàn bộ các patch của Vision Transformer theo chuẩn BiomedCLIP. Vector biểu diễn toàn cục này sẽ cùng với ROI Features được chuyển đến khối truy xuất ontology (Ontology Retriever) và khối hợp nhất đa phương thức (Cross-modal Fusion) để cung cấp bức tranh toàn cảnh cho quá trình suy luận tiếp theo.
+
+\subsubsection{Question Processing}
+
+Mục đích của khối này là chuyển đổi câu hỏi tự nhiên của người dùng thành biểu diễn ngữ nghĩa dạng vector, nhằm định hướng cho quá trình tìm kiếm tri thức, chọn vùng ảnh cần quan tâm và điều khiển cơ chế sinh câu trả lời trong toàn hệ thống. Đầu vào của khối là câu hỏi dưới dạng văn bản hoặc toàn bộ lịch sử hội thoại trong bài toán Conversational VQA. Đầu ra của khối bao gồm biểu diễn ngữ nghĩa vector của câu hỏi, danh sách thực thể y khoa đã được ánh xạ sang ontology và Type-Conditional Prompt hướng dẫn suy luận. Khối xử lý câu hỏi đóng vai trò là một nhánh đầu vào chính song song với Khối xử lý hình ảnh, không phụ thuộc hay kế thừa dữ liệu từ Khối xử lý hình ảnh trước đó. Việc thực hiện tốt khối này sẽ giúp định hướng chính xác mục tiêu truy vấn, hỗ trợ đắc lực cho Khối truy xuất tri thức Ontology (Ontology Retriever) và Khối hợp nhất đa phương thức (Cross-modal Fusion) ở các giai đoạn phía sau.
+
+\paragraph{1. Language Encoder}
+
+Mục đích của module Language Encoder là chuyển đổi câu hỏi bằng văn bản tự nhiên thành các biểu diễn vector liên tục, bảo toàn đầy đủ ngữ nghĩa và ngữ cảnh của truy vấn. Đầu vào của module là câu hỏi của người dùng hoặc toàn bộ lịch sử hội thoại. Vì đây là bước đầu tiên trong nhánh xử lý ngôn ngữ, module tiếp nhận trực tiếp dữ liệu thô đầu vào mà không kế thừa từ bất kỳ thành phần nào trước đó. Quá trình xử lý bao gồm việc chuẩn hóa câu hỏi, thực hiện token hóa và đưa qua bộ Transformer Encoder thuộc mô hình BiomedCLIP để trích xuất embedding ngôn ngữ. Dữ liệu embedding ngôn ngữ thu được từ module này sẽ làm nguồn thông tin trực tiếp phục vụ cho bước phân tích thực thể y khoa (Question Understanding / Entity Linking), đồng thời cung cấp biểu diễn ngữ nghĩa cho khối truy xuất ontology và khối hợp nhất đa phương thức ở giai đoạn tiếp theo.
+
+\paragraph{2. Question Understanding / Entity Linking}
+
+Mục đích của module Question Understanding / Entity Linking là phân tích ý định của người dùng và nhận dạng các thực thể y khoa xuất hiện trong câu hỏi, sau đó liên kết các thuật ngữ tự nhiên này với các khái niệm chuẩn hóa trong Bone Disease Ontology. Đầu vào của module là biểu diễn embedding ngôn ngữ được tạo ra bởi Language Encoder. Module kế thừa toàn bộ thông tin ngữ nghĩa câu hỏi từ Language Encoder và áp dụng hướng tiếp cận biểu diễn khái niệm y khoa theo phương pháp MMCAP [3] nhằm thu hẹp khoảng cách giữa ngôn ngữ tự nhiên và thuật ngữ chuyên ngành. Quá trình xử lý thực hiện phát hiện các thực thể như tên xương, vị trí giải phẫu, loại bệnh lý hoặc dấu hiệu X-quang, rồi ánh xạ chúng sang các khái niệm tương ứng trong ontology. Kết quả danh sách các thực thể y khoa chuẩn hóa này đóng vai trò là tín hiệu truy vấn đầu vào cho module tạo prompt điều kiện (Type-Conditional Prompt) và khối truy xuất tri thức (Ontology Retriever) ở bước tiếp theo.
+
+\paragraph{3. Type-Conditional Prompt}
+
+Mục đích của module Type-Conditional Prompt là xây dựng các câu lệnh mồi (prompt) điều kiện dựa trên phân loại câu hỏi (xác định bệnh, vị trí tổn thương hay giải thích dấu hiệu), từ đó định hướng quá trình suy luận của mô hình tập trung đúng vào trọng tâm thông tin cần thiết. Đầu vào của module là kết quả phân tích ngữ nghĩa và các thực thể y khoa đã được nhận dạng từ module Question Understanding. Module này kế thừa thông tin phân loại và thực thể đã xử lý ở bước trước đó để thiết lập prompt điều khiển theo phương pháp MMCAP. Quá trình xử lý thực hiện tổ hợp loại câu hỏi và ngữ cảnh thực thể để tạo thành một Type-Conditional Prompt đóng vai trò định hướng cho bộ giải mã trong quá trình hợp nhất khái niệm đa phương thức. Đầu ra của module là chuỗi Type-Conditional Prompt, được đưa trực tiếp vào Khối hợp nhất đa phương thức (Cross-modal Fusion) để hướng dẫn toàn bộ quá trình sinh câu trả lời.
+
+\subsubsection{Bone Disease Ontology Processing}
+
+Đây là phần mở rộng quan trọng nhất của khóa luận này so với các mô hình Medical VQA truyền thống. Thay vì chỉ dựa vào dữ liệu ảnh và câu hỏi, hệ thống khai thác thêm Bone Disease Ontology để bổ sung tri thức miền và tăng khả năng giải thích. Khối này bao gồm 3 module: Ontology Retriever, Graph Encoder và Knowledge Embedding.
+
+3 Khối này đều sử dụng dữ liệu có từ Bone Disease Ontology - cơ sở tri thức dùng chung của toàn bộ hệ thống, dùng để lưu trữ các thực thể và quan hệ liên quan đến bệnh lý xương dưới dạng đồ thị tri thức. Ontology này sẽ được xây dựng trong giai đoạn offline từ các nguồn tri thức như RadLex, SNOMED CT hoặc tài liệu chuyên ngành. Ontology này đóng vai trò là cơ sở dữ liệu tri thức để các module phía sau truy xuất.
+
+\paragraph{1. Ontology Retriever}
+
+Ontology Retriever có nhiệm vụ lựa chọn một đồ thị con phù hợp với ngữ cảnh hiện tại thay vì sử dụng toàn bộ ontology. Mục đích là giảm chi phí tính toán và chỉ giữ lại các thực thể liên quan trực tiếp đến ảnh và câu hỏi. Đầu vào của module gồm ROI Features, Global Visual Embedding và kết quả Entity Linking. Module kế thừa đồng thời thông tin từ khối xử lý hình ảnh và khối xử lý câu hỏi. Theo ý tưởng Concept Alignment của MMCAP, truy vấn được thực hiện dựa trên sự tương đồng giữa biểu diễn đa phương thức và embedding của các thực thể trong ontology. Đầu ra của module là đồ thị con $K^{\prime}$, được chuyển sang Graph Encoder để mã hóa.
+
+\paragraph{2. Graph Encoder}
+
+Sau khi đồ thị con đã được truy xuất, Graph Encoder thực hiện mã hóa cấu trúc đồ thị thành biểu diễn vector liên tục. Mục tiêu của module là khai thác không chỉ thông tin của từng thực thể mà còn cả các quan hệ giữa chúng. Đầu vào của module là đồ thị con $K^{\prime}$. Module kế thừa trực tiếp kết quả của Ontology Retriever. Quá trình xử lý sử dụng Graph Neural Network (ví dụ R-GCN hoặc Heterogeneous Graph Transformer) để lan truyền thông tin giữa các nút thông qua các cạnh có kiểu quan hệ khác nhau. Đầu ra là embedding của từng nút trong đồ thị, phục vụ cho bước tổng hợp tri thức.
+
+\paragraph{3. Knowledge Embedding}
+
+Knowledge Embedding là bước cuối cùng của khối xử lý ontology. Mục tiêu của module là tổng hợp embedding của toàn bộ đồ thị con thành một biểu diễn tri thức duy nhất có thể kết hợp với đặc trưng hình ảnh và ngôn ngữ. Đầu vào của module là embedding các nút được sinh ra từ Graph Encoder. Module kế thừa trực tiếp toàn bộ thông tin cấu trúc của đồ thị. Theo hướng tiếp cận của MMCAP, biểu diễn tri thức được ánh xạ vào cùng không gian đặc trưng với embedding ảnh và embedding ngôn ngữ nhằm phục vụ cho Concept Alignment. Đầu ra của module là Knowledge Embedding, được đưa vào Cross-modal Fusion.
+
+\subsubsection{Cross-modal fusion}
+
+Khối này có nhiệm vụ hợp nhất ba nguồn thông tin gồm hình ảnh, ngôn ngữ và tri thức thành một biểu diễn thống nhất phục vụ cho quá trình sinh câu trả lời. Khối bao gồm Cross-modal Fusion và Medical LLM Decoder.
+
+\paragraph{1. Cross-modal Fusion (Concept Alignment)}
+
+Module này là trung tâm của toàn bộ hệ thống. Mục đích là học mối tương quan giữa ROI Features, Global Visual Embedding, Knowledge Embedding và Type-Conditional Prompt. Đầu vào của module gồm toàn bộ kết quả từ ba khối trước. Module kế thừa trực tiếp ROI Features và Global Visual Embedding từ khối hình ảnh, Knowledge Embedding từ ontology và Type-Conditional Prompt từ khối xử lý câu hỏi. Theo MMCAP, quá trình hợp nhất được thực hiện bằng cơ chế Cross-Attention và Concept Alignment nhằm đưa các khái niệm xuất hiện trong ảnh, câu hỏi và ontology về cùng một không gian biểu diễn. Đầu ra là biểu diễn đa phương thức thống nhất z.
+
+\paragraph{2. Medical LLM Decoder}
+
+Medical LLM Decoder là thành phần chịu trách nhiệm suy luận dựa trên biểu diễn đa phương thức. Mục đích của module là sinh câu trả lời đồng thời cung cấp các tín hiệu cần thiết cho các module giải thích và đánh giá độ tin cậy. Đầu vào là biểu diễn hợp nhất z. Module kế thừa trực tiếp kết quả từ Cross-modal Fusion. Theo MMCAP, Decoder hoạt động theo cơ chế tự hồi quy, dự đoán từng token của câu trả lời dựa trên ngữ cảnh hiện tại và biểu diễn đa phương thức. Đầu ra của module không chỉ bao gồm Answer mà còn sinh Lesion Heatmap, Evidence Graph và biểu diễn phục vụ cho Uncertainty Estimation.
+
+\subsubsection{Answer Generation}
+
+Khối Answer Generation (offline) có nhiệm vụ chuyển đổi biểu diễn đa phương thức đã được hợp nhất thành các kết quả dự đoán phục vụ quá trình tối ưu mô hình, các kết quả sinh ra ở giai đoạn này chưa được trả về cho người sử dụng mà được so sánh với các nhãn tham chiếu để tính hàm mất mát và cập nhật tham số mạng. Theo kiến trúc tổng quát được trình bày trong Medical Visual Question Answering: A Survey (2023), đây là bước thực hiện quá trình giải mã ngôn ngữ và sinh câu trả lời dựa trên biểu diễn đa phương thức. Trong khóa luận này, khối Answer Generation được mở rộng để đồng thời dự đoán vùng tổn thương và bằng chứng tri thức nhằm hỗ trợ học đa nhiệm.
+
+\paragraph{1. Predicted Answer}
+
+Module này sinh câu trả lời dự đoán cho câu hỏi hiện tại dựa trên biểu diễn đa phương thức thu được sau khối Cross-modal Fusion. Mục đích của module là học ánh xạ từ biểu diễn kết hợp giữa ảnh X-quang, câu hỏi và Bone Disease Ontology sang chuỗi văn bản mô tả kết quả quan sát hoặc chẩn đoán. Đầu vào của module là biểu diễn đa phương thức z do khối Cross-modal Fusion tạo ra. Module kế thừa toàn bộ thông tin thị giác, ngôn ngữ và tri thức đã được căn chỉnh ở các bước trước. Trong quá trình xử lý, bộ giải mã ngôn ngữ sinh câu trả lời theo cơ chế tự hồi quy, dự đoán dựa trên các token trước đó và biểu diễn đa phương thức. Đầu ra của module là Predicted Answer, được so sánh với Ground Truth Answer để tính Answer Generation Loss $(L_{ans})$. Cơ chế này kế thừa trực tiếp hướng tiếp cận của MMCAP (2024) và các mô hình Generative Medical VQA, trong đó câu trả lời được sinh tự do thay vì lựa chọn từ tập đáp án cố định.
+
+\paragraph{2. Predicted Heatmap / Bounding Box}
+
+Song song với quá trình sinh câu trả lời, hệ thống dự đoán vùng ảnh có liên quan nhất đến nội dung trả lời dưới dạng Heatmap, Bounding Box hoặc Segmentation Mask. Mục đích của module là học khả năng xác định vị trí tổn thương, đồng thời cung cấp tín hiệu giám sát cho quá trình học biểu diễn thị giác. Đầu vào của module là đặc trưng thị giác được trích xuất từ Vision Encoder và biểu diễn đa phương thức sau quá trình Fusion. Module kế thừa thông tin hình ảnh đã được kết hợp với câu hỏi và tri thức ontology nhằm xác định các vùng có mức độ đóng góp cao đối với kết quả suy luận. Trong quá trình huấn luyện, nếu bộ dữ liệu cung cấp Ground Truth Lesion, vùng dự đoán sẽ được so sánh với annotation của chuyên gia để tính Localization Loss $(L_{loc})$. Đầu ra của module là Predicted Heatmap hoặc Predicted Bounding Box, được sử dụng trong quá trình tính hàm mất mát và đồng thời làm cơ sở cho cơ chế giải thích trực quan của mô hình.
+
+\paragraph{3. Evidence Graph}
+
+Bên cạnh việc sinh câu trả lời và định vị tổn thương, hệ thống đồng thời xác định tập các thực thể và quan hệ trong Bone Disease Ontology đã được sử dụng trong quá trình suy luận. Mục đích của module là xây dựng đồ thị bằng chứng phục vụ cho việc học căn chỉnh giữa tri thức y khoa và thông tin thị giác. Đầu vào của module là biểu diễn tri thức được sinh từ Ontology Processing cùng với biểu diễn đa phương thức sau Fusion. Module kế thừa các kết quả truy xuất ontology để xác định các thực thể và quan hệ đóng vai trò bằng chứng cho câu trả lời hiện tại. Trong quá trình huấn luyện, Evidence Graph được sử dụng để tính Knowledge Retrieval Loss $(L_{kg})$, giúp mô hình học cách lựa chọn các tri thức phù hợp thay vì sử dụng toàn bộ ontology. Đầu ra của module là Predicted Evidence Graph, được chuyển tới khối Joint Loss và đồng thời làm đầu vào cho cơ chế giải thích tri thức.
+
+\subsubsection{Multi-task Learning}
+
+Khối Multi-task Learning là giai đoạn cuối cùng của quá trình huấn luyện, có nhiệm vụ tối ưu đồng thời toàn bộ các thành phần của mô hình thông qua nhiều mục tiêu học khác nhau. Thay vì chỉ học sinh câu trả lời, mô hình còn được huấn luyện để định vị tổn thương, truy xuất tri thức và tăng cường sự tương ứng giữa thông tin thị giác, ngôn ngữ và ontology. Cách tiếp cận đa nhiệm này phù hợp với xu hướng của các mô hình Medical VQA hiện đại, trong đó nhiều nhiệm vụ liên quan được học đồng thời nhằm cải thiện khả năng biểu diễn và nâng cao tính tổng quát của mô hình.
+
+\paragraph{1. Joint Loss}
+
+Sau khi mô hình hoàn thành quá trình sinh câu trả lời, định vị tổn thương và truy xuất tri thức, các kết quả dự đoán được tổng hợp tại khối Joint Loss để tính toán hàm mất mát tổng quát của toàn bộ hệ thống. Mục đích của module này là kết hợp nhiều mục tiêu học thành một hàm mục tiêu thống nhất, giúp các nhánh của mô hình được tối ưu đồng thời thay vì độc lập. Đầu vào của module bao gồm Predicted Answer, Predicted Heatmap, Predicted Evidence Graph, cùng với Ground Truth Answer và Ground Truth Lesion (nếu bộ dữ liệu có annotation). Module kế thừa toàn bộ kết quả dự đoán từ khối Answer Generation, đồng thời sử dụng các nhãn tham chiếu trong tập huấn luyện để đánh giá mức độ sai lệch giữa dự đoán và dữ liệu thực tế. Trong quá trình xử lý, hệ thống tính toán bốn thành phần của hàm mất mát, bao gồm Answer Generation Loss $(\mathcal{L}_{ans})$, Localization Loss $(L_{loc})$, Rationale Loss $(\mathcal{L}_{rat})$, Knowledge Retrieval Loss $(\mathcal{L}_{kg})$ và Alignment Loss $(\mathcal{L}_{align})$. Các thành phần này được kết hợp theo công thức:
+\[L = lansLans + locLloc + Arat Crat + kgLkg + align Calign\]
+phản ánh sai số tổng thể của toàn bộ hệ thống và được sử dụng để cập nhật tham số mô hình trong bước tiếp theo.
+
+\paragraph{2. Backpropagation and Optimizer}
+
+Mục đích của module này là điều chỉnh các trọng số của các bộ mã hóa và bộ giải mã theo hướng làm giảm giá trị hàm mất mát, từ đó cải thiện chất lượng dự đoán qua từng vòng lặp huấn luyện. Đầu vào của module là giá trị Joint Loss được tính toán ở bước trước. Module kế thừa trực tiếp kết quả đánh giá của toàn bộ pipeline và tiến hành tính gradient của từng tham số thông qua thuật toán lan truyền ngược (Backpropagation). Sau khi gradient được xác định, bộ tối ưu như Adam hoặc AdamW được sử dụng để cập nhật trọng số của Vision Encoder, Conversation-aware Language Encoder, Graph Encoder, Cross-modal Fusion và Medical LLM Decoder theo hướng tối thiểu hóa hàm mất mát. Quá trình này được lặp lại trong nhiều epoch cho đến khi mô hình hội tụ hoặc đạt tiêu chí dừng được thiết lập trước. Đầu ra của module là Updated Model Parameters, được lưu lại để sử dụng trong giai đoạn Online. Khác với các khối còn lại, module này chỉ xuất hiện trong quá trình huấn luyện và không tham gia vào quá trình suy luận online.
+
+\subsection{Giai đoạn suy luận (online)}
+
+$\dot{O}$ giai đoạn Online, hệ thống tiếp nhận ảnh X-quang, câu hỏi và lịch sử hội thoại của người dùng, sau đó sử dụng các tham số đã được huấn luyện để sinh câu trả lời, xác định vùng tổn thương, truy xuất tri thức liên quan và đánh giá độ tin cậy của kết quả trước khi trả về cho người sử dụng.
+
+Việc tách riêng hai giai đoạn sẽ giúp giảm đáng kể thời gian suy luận trong quá trình sử dụng thực tế, đồng thời phù hợp với kiến trúc của các hệ thống Medical Conversational Visual Question Answering hiện đại.
+
+Cũng như offline, giai đoạn online cũng có 6 giai đoạn chính:
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{img/pipeline-online.jpg}
+  \caption{Framework của hệ thống trong giai đoạn suy luận (online).}
+\end{figure}
+
+\subsubsection{Image Processing}
+
+Cách thức xử lý tương tự như ở giai đoạn offline (Xem mục 0.3.1)
+
+\subsubsection{Question Processing}
+
+Cách thức xử lý tương tự như $\dot{\sigma}$ giai đoạn offline (Xem mục 0.3.1)
+
+\subsubsection{Bone Disease Ontology Processing}
+
+Cách thức xử lý tương tự như ở giai đoạn offline (Xem mục 0.3.1)
+
+\subsubsection{Cross-modal fussion}
+
+Cách thức xử lý tương tự như $\vec{o}$ giai đoạn offline (Xem mục 0.3.1)
+
+\subsubsection{Answer Generation}
+
+Sau khi mô hình đã được huấn luyện, khối Answer Generation chịu trách nhiệm sinh kết quả cuối cùng cho người sử dụng dựa trên biểu diễn đa phương thức đã được học. Khác với giai đoạn huấn luyện, các kết quả tạo ra trong giai đoạn suy luận không còn được sử dụng để tính hàm mất mát mà được trả về trực tiếp dưới dạng câu trả lời, vùng tổn thương, bằng chứng tri thức và các chỉ số đánh giá độ tin cậy. Việc mở rộng khối Answer Generation theo hướng kết hợp Explainable AI và Uncertainty AI giúp hệ thống còn cung cấp các bằng chứng hỗ trợ và mức độ chắc chắn của dự đoán song song với trả lời câu hỏi.
+
+\paragraph{1. Answer}
+
+Module Answer sinh câu trả lời cuối cùng cho người sử dụng dựa trên biểu diễn đa phương thức đã được học trong quá trình huấn luyện. Đầu vào của module là biểu diễn z từ Cross-modal Fusion. Module kế thừa toàn bộ thông tin thị giác, ngôn ngữ và tri thức ontology để sinh câu trả lời dưới dạng chuỗi văn bản thông qua bộ giải mã Medical LLM. Đầu ra là Answer, mô tả các quan sát trên ảnh X-quang, nhận định chẩn đoán hoặc giải thích cho câu hỏi của người sử dụng.
+
+\paragraph{2. Heatmap / Bounding Box}
+
+Module này xác định vùng ảnh có ảnh hưởng lớn nhất đến câu trả lời được sinh ra. Đầu vào của module là đặc trưng thị giác và kết quả attention của mô hình. Module kế thừa các đặc trưng đã được học trong quá trình huấn luyện để sinh ra Heatmap, Bounding Box hoặc Segmentation Mask mà không cần sử dụng Ground Truth Lesion. Đầu ra của module là bằng chứng thị giác trực quan, hỗ trợ bác sĩ kiểm chứng tính hợp lý của kết quả suy luận. Cách tiếp cận này phù hợp với hướng Grounded Medical VQA được đề xuất trong LobA (2025) [2].
+
+\paragraph{3. Evidence Graph}
+
+Module Evidence Graph truy xuất và hiển thị các thực thể cùng quan hệ trong Bone Disease Ontology đã được mô hình sử dụng để đưa ra kết luận. Đầu vào của module là biểu diễn tri thức được sinh từ Ontology Processing. Module kế thừa kết quả truy xuất ontology để xây dựng đồ thị con chứa các bằng chứng liên quan đến câu trả lời hiện tại. Đầu ra là Evidence Graph, giúp người sử dụng hiểu được cơ sở tri thức mà mô hình đã sử dụng trong quá trình suy luận.
+
+\paragraph{4. Uncertainty Estimation \& Confident Score}
+
+Mặc dù mô hình có thể sinh ra câu trả lời và bằng chứng tương ứng, độ chính xác của kết quả vẫn có thể bị ảnh hưởng bởi chất lượng ảnh, tính đầy đủ của dữ liệu hoặc sự không chắc chắn trong quá trình suy luận. Vì vậy, module Uncertainty Estimation được bổ sung nhằm định lượng mức độ bất định của dự đoán trước khi kết quả được trả về cho người sử dụng. Đầu vào của module là biểu diễn đa phương thức và phân bố xác suất của bộ giải mã Medical LLM. Module kế thừa toàn bộ quá trình suy luận để ước lượng mức độ bất định thông qua các kỹ thuật như entropy của phân bố xác suất, Monte Carlo Dropout hoặc Deep Ensemble. Đầu ra là giá trị Uncertainty Score, phản ánh mức độ chắc chắn của mô hình đối với câu trả lời hiện tại. Việc định lượng bất định là một thành phần quan trọng của các hệ thống Medical AI đáng tin cậy và cũng là hướng đánh giá được nhấn mạnh trong MedVIGIL (2026) [?].
+
+\paragraph{5. Final Output}
+
+Là bước cuối cùng của toàn bộ pipeline, có nhiệm vụ tổng hợp các kết quả được sinh ra từ các module trước thành một đầu ra thống nhất để trả về cho người sử dụng. Mục đích của module là cung cấp không chỉ câu trả lời mà còn các bằng chứng và thông tin đánh giá độ tin cậy, giúp người dùng có đủ cơ sở để hiểu và kiểm chứng quá trình suy luận của hệ thống. Đầu vào của module bao gồm Answer, Heatmap hoặc Bounding Box, Evidence Graph, Visual-Knowledge Explanation, Confidence Score và các Warning Message (nếu có). Module kế thừa toàn bộ kết quả từ khối Answer Generation và Trustworthy Verification, sau đó tổng hợp các thành phần này thành một kết quả hoàn chỉnh. Đầu ra của module bao gồm câu trả lời bằng ngôn ngữ tự nhiên mô tả quan sát hoặc nhận định trên ảnh X-quang, vùng tổn thương được biểu diễn dưới dạng heatmap hoặc bounding box, đồ thị bằng chứng chứa các thực thể và quan hệ được truy xuất từ Bone Disease Ontology, lời giải thích kết hợp giữa bằng chứng thị giác và tri thức, điểm tin cậy của mô hình và các cảnh báo liên quan đến chất lượng dữ liệu hoặc mức độ chắc chắn của dự đoán. Việc cung cấp đồng thời các thành phần này giúp người sử dụng không chỉ biết mô hình trả lời gì mà còn hiểu mô hình dựa trên những bằng chứng nào, mức độ tin cậy của kết quả ra sao và trong trường hợp nào cần thận trọng khi sử dụng kết quả, qua đó đáp ứng mục tiêu xây dựng một hệ thống Conversational Visual Question Answering vừa có khả năng giải thích vừa có khả năng tự đánh giá độ tin cậy của kết quả suy luận.
+
+\section{Thách thức của bài toán}
+
+\begin{itemize}
+  \item Tính tin cậy và hiện tượng ảo giác: Mô hình sinh có thể tạo ra một câu trả lời trôi chảy nhưng không phù hợp với ảnh đầu vào nên phải ràng buộc câu trả lời bằng bằng chứng thị giác, tri thức được truy xuất và cơ chế từ chối khi dự đoán không đủ chắc chắn hoặc ảnh đầu vào lỗi, chất lượng thấp...
+  \item Ảnh đầu vào có độ phân giải cao: Dấu hiệu bệnh lý xương có thể chỉ chiếm một vùng rất nhỏ. Việc giảm kích thước ảnh giúp tiết kiệm bộ nhớ nhưng có nguy cơ làm mất chi tiết; ngược lại, xử lý ảnh ở kích thước ban đầu làm tăng đáng kể chi phí tính toán. Do đó cần chiến lược phù hợp (có thể là đa tỉ lệ, lựa chọn patch thích nghi hoặc 1 phương pháp khác).
+  \item Khoảng cách giữa các phương thức: Pixel ảnh, từ ngữ trong câu hỏi và nút ontology có bản chất biểu diễn khác nhau. Việc căn chỉnh chính xác một dấu hiệu trên ảnh với thuật ngữ và khái niệm y khoa tương ứng là một bài toán khó, đặc biệt khi dữ liệu gán nhãn còn hạn chế.
+  \item Độ phức tạp và không hoàn chỉnh của ontology: Một bệnh có thể liên quan đến nhiều vị trí, dấu hiệu và chẩn đoán phân biệt. Ontology cũng có thể thiếu khái niệm hoặc quan hệ, khiến quá trình truy xuất tri thức không đầy đủ. Truy xuất quá nhiều nút lại đưa thêm nhiễu vào mô hình.
+  \item Sự mơ hồ của câu hỏi và câu trả lời: Một câu hỏi có thể thiếu thông tin vị trí hoặc sử dụng các thuật ngữ không đồng nhất. Ngoài ra, nhiều cách diễn đạt khác nhau có thể cùng đúng về mặt y khoa.
+  \item Mất cân bằng và thiếu dữ liệu: Các bệnh hiếm có ít mẫu hơn nhiều so với các bệnh phổ biến nên có thể làm phân phối dữ liệu học bị lệch, dẫn đến việc mô hình đạt kết quả kém trên những trường hợp quan trọng về mặt lâm sàng.
+  \item Bảo mật và an toàn: Ảnh DICOM có thể chứa thông tin nhận dạng bệnh nhân. Vì vậy, dữ liệu phải được ẩn danh, quản lý quyền truy cập và xử lý theo quy định bảo vệ dữ liệu y tế.
+\end{itemize}

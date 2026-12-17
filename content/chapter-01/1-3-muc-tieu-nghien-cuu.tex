@@ -1,0 +1,13 @@
+\section{Mục tiêu nghiên cứu}
+\subsection{Mục tiêu tổng quát}
+Phát triển một hệ thống hỏi-đáp hội thoại đáng tin cậy trên ảnh X-quang xương nhằm hỗ trợ bác sĩ phân tích ca bệnh, giảm áp lực xử lý hình ảnh và cung cấp thêm căn cứ tham vấn trong quá trình ra quyết định. Hệ thống kết hợp thông tin thị giác, ngữ cảnh hội thoại và tri thức có cấu trúc từ Bone Disease Ontology để sinh câu trả lời không chỉ chính xác mà còn có khả năng giải thích và tự đánh giá mức độ tin cậy. Kết quả của hệ thống đóng vai trò hỗ trợ kiểm chứng và tham khảo, không thay thế kết luận chuyên môn của bác sĩ.
+
+\subsection{Mục tiêu cụ thể}
+\begin{itemize}
+    \item Đề xuất kiến trúc Med-VQA hội thoại kết hợp bộ mã hóa ảnh X-quang, mô hình ngôn ngữ và Bone Disease Ontology, đồng thời duy trì ngữ cảnh giữa nhiều lượt hỏi-đáp.
+    \item Xây dựng cơ chế truy xuất đồ thị con từ ontology theo nội dung ảnh, câu hỏi và lịch sử hội thoại, qua đó sử dụng các khái niệm và quan hệ y khoa liên quan làm bằng chứng cho câu trả lời.
+    \item Phát triển cơ chế giải thích kết hợp bằng chứng trực quan trên ảnh X-quang, chẳng hạn heatmap hoặc bounding box, với bằng chứng tri thức từ ontology nhằm giảm tính hộp đen của mô hình.
+    \item Ước lượng và hiệu chỉnh độ tin cậy của dự đoán; thiết lập cơ chế cảnh báo hoặc từ chối trả lời khi ảnh có chất lượng thấp, câu hỏi nằm ngoài phạm vi hoặc kết quả có độ tin cậy không đạt ngưỡng yêu cầu.
+    \item Đánh giá định lượng và định tính chất lượng câu trả lời, khả năng định vị tổn thương, mức độ phù hợp của bằng chứng tri thức, khả năng giải thích và độ tin cậy của hệ thống; đồng thời thực hiện ablation study để xác định đóng góp của từng thành phần.
+    \item Góp phần mở rộng Med-VQA từ bài toán chủ yếu tối ưu độ chính xác câu trả lời sang hướng tiếp cận knowledge-grounded, explainable và uncertainty-aware, tạo cơ sở cho việc phát triển các hệ thống hỗ trợ y khoa minh bạch, an toàn và có khả năng mở rộng sang các miền ảnh y khoa khác.
+\end{itemize}

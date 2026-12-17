@@ -1,0 +1,67 @@
+\section{Ontology Bệnh lý Xương}
+
+\subsection{Những tài nguyên hiện có về bệnh lý xương}
+Tri thức liên quan đến bệnh lý xương được biểu diễn trong cả các tài nguyên sinh y có phạm vi rộng và những ontology chuyên biệt. SNOMED CT cung cấp khái niệm bệnh lý, chấn thương và các quan hệ định nghĩa lâm sàng. Ví dụ viêm khớp trong báo cáo của Bodenreider và cộng sự cho thấy khả năng liên kết bệnh với hình thái bất thường và vị trí giải phẫu thay vì chỉ biểu diễn tên bệnh \cite{ref13}. FMA cung cấp mô hình cấu trúc cơ thể người với các quan hệ phân loại và cấu thành \cite{ref14}. RadLex bổ sung thuật ngữ chẩn đoán hình ảnh, bao gồm cấu trúc giải phẫu, tên bệnh và quan sát hình ảnh, phục vụ báo cáo có cấu trúc, truy xuất báo cáo và chú thích ảnh \cite{ref16}. Các tài nguyên này có nội dung giao nhau nhưng khác nhau về trọng tâm và cách tổ chức tri thức.
+
+Một hướng nghiên cứu liên quan trực tiếp đến việc kết nối các tài nguyên là FMA-RadLex của Mejino và cộng sự \cite{ref17} đã xây dựng ontology ứng dụng về giải phẫu trong chẩn đoán hình ảnh bằng cách ánh xạ các thuật ngữ giải phẫu của RadLex sang FMA, nhập các lớp cấp trên tương ứng và tổ chức lại cấu trúc phân cấp. Quan hệ phân loại (\texttt{is\_a}) và quan hệ bộ phận (\texttt{part\_of}) được biểu diễn thành các phân cấp riêng trong những vùng giải phẫu được khảo sát. Vì vậy, FMA-RadLex là một tiền lệ tích hợp giữa ontology tham chiếu và thuật ngữ phục vụ ứng dụng chứ không chỉ là đề xuất đối chiếu tên gọi. Tuy nhiên, nghiên cứu năm 2008 thực hiện các thao tác thủ công trên một số vùng giải phẫu để minh chứng tính khả thi, chưa phải là kết quả tích hợp toàn bộ nội dung FMA và RadLex \cite{ref17}.
+
+Ở phạm vi chuyên biệt về bệnh lý xương, Groza và cộng sự giới thiệu Bone Dysplasia Ontology (BDO), một ontology về loạn sản xương di truyền, được tổ chức quanh ba nhóm tri thức: bệnh, kiểu gen (genotype) và kiểu hình (phenotype) \cite{ref18}. Phân loại bệnh trong công trình dựa trên bản phân loại các rối loạn xương di truyền năm 2010 của International Skeletal Dysplasia Society. Bên cạnh bệnh và thông tin di truyền, BDO tái sử dụng Human Phenotype Ontology (HPO) và xây dựng mô hình phối hợp khái niệm giải phẫu từ FMA với thuộc tính từ Phenotype and Trait Ontology (PATO) để mô tả kiểu hình. Công trình còn sử dụng các khái niệm bất thường từ Dynamic Radiological Electronic Atlas of Malformation Syndromes (dREAMS) cho đặc điểm hình ảnh. Do đó, BDO mở rộng khảo sát từ các nguồn thuật ngữ riêng lẻ sang một mô hình liên kết bệnh với đặc điểm di truyền và biểu hiện trong một nhóm bệnh cụ thể \cite{ref18}.
+
+\subsection{So sánh các ontology đang có}
+Bảng \ref{tab:bone_ontology_comparison} đối chiếu SNOMED CT, FMA, RadLex và BDO theo trọng tâm, quan hệ và phạm vi tri thức liên quan đến Med-CVQA X-quang xương. Ở đây FMA-RadLex được xem xét như một nghiên cứu tích hợp giữa hai nguồn thay vì một tài nguyên độc lập. Các nhận xét dựa trên những công trình được trích dẫn, không phải kết quả kiểm kê toàn bộ khái niệm trong các bản phát hành hiện hành.
+
+\begin{table}[htbp]
+\centering
+\caption{So sánh các tài nguyên tri thức liên quan đến bệnh lý xương}
+\label{tab:bone_ontology_comparison}
+\begin{tabular}{p{2.2cm} p{3.8cm} p{4.2cm} p{4.2cm}}
+\toprule
+\textbf{Tài nguyên} & \textbf{Trọng tâm} & \textbf{Quan hệ và liên kết} & \textbf{Phạm vi cần lưu ý} \\
+\midrule
+SNOMED CT & Bệnh, chấn thương, cấu trúc cơ thể và phát hiện lâm sàng & Quan hệ định nghĩa về vị trí, hình thái, nguyên nhân và diễn tiến & Hình thái bất thường không mặc định là dấu hiệu quan sát trên X-quang \\
+\addlinespace
+FMA & Cấu trúc giải phẫu người ở nhiều mức độ chi tiết & Quan hệ phân loại và bộ phận; được dùng để tổ chức giải phẫu trong FMA-RadLex & Không lấy bệnh lý và biểu hiện bệnh làm trọng tâm \\
+\addlinespace
+RadLex & Thuật ngữ giải phẫu, bệnh và quan sát hình ảnh & Phân cấp thuật ngữ; thành phần giải phẫu được liên kết với FMA trong nghiên cứu FMA-RadLex & Có thuật ngữ hình ảnh chưa chứng minh có đủ quan hệ bệnh -- dấu hiệu \\
+\addlinespace
+BDO & Loạn sản xương di truyền, kiểu gen và kiểu hình & Liên kết bệnh -- kiểu hình, bệnh -- đột biến; tái sử dụng HPO và mô hình phối hợp FMA-PATO & Phạm vi bệnh chuyên biệt; một phần mô hình kiểu hình cần được chuyên gia bổ sung \\
+\bottomrule
+\end{tabular}
+\vspace{0.2cm}
+
+{\footnotesize \textit{Nguồn:} tổng hợp từ \cite{ref13, ref14, ref16, ref17, ref18, ref19}. Bảng phân biệt nội dung và quan hệ đã được mô tả với yêu cầu kiểm tra độ bao phủ cho ứng dụng; không khẳng định các tài nguyên đáp ứng đầy đủ mọi chiều tri thức cần thiết.}
+\end{table}
+
+Sự giao nhau về nội dung không làm mất đi vai trò bổ sung của các tài nguyên. Việc SNOMED CT có khái niệm giải phẫu không chứng minh mức độ chi tiết tương đương với FMA. Tương tự, việc RadLex có tên bệnh không đồng nghĩa với khả năng thay thế mọi quan hệ lâm sàng trong SNOMED CT. FMA-RadLex cho thấy khả năng tổ chức lại một thành phần giải phẫu dựa trên ontology tham chiếu, còn BDO minh họa việc kết hợp nhiều loại tri thức quanh một nhóm bệnh \cite{ref17, ref18}. Hai công trình này cho thấy đã có các nỗ lực tích hợp cụ thể, nhưng cần xem xét thêm mức độ các kết quả này đáp ứng yêu cầu hỏi đáp trên ảnh X-quang xương.
+
+\subsection{Độ bao phủ tri thức}
+Ở đây chỉ xem xét độ bao phủ ở mức các chiều tri thức và khả năng biểu diễn, không đưa ra tỷ lệ bao phủ cho toàn bộ bài toán. Cần phân biệt giữa loại khái niệm đã có, quan hệ đã được mô hình hóa và mức độ các khái niệm, quan hệ đó đã được điền đầy đủ cho từng bệnh vì mô hình có khả năng biểu diễn dấu hiệu không đồng nghĩa với việc mọi bệnh đều đã được liên kết với các dấu hiệu cần thiết.
+
+\paragraph{Khái niệm bệnh lý, giải phẫu và biểu hiện.}
+SNOMED CT, FMA và RadLex cung cấp cơ sở khảo sát các khái niệm bệnh, vị trí giải phẫu và quan sát hình ảnh \cite{ref13, ref14, ref16}. BDO bổ sung một trường hợp chuyên biệt trong đó bệnh được mô tả cùng thông tin di truyền và kiểu hình, thay vì chỉ xuất hiện trong một phân cấp tên bệnh \cite{ref18}. Tuy nhiên, kiểu hình bao gồm nhiều dạng biểu hiện, không phải tất cả đều là dấu hiệu có thể quan sát trên ảnh X-quang. Đối với các câu hỏi cần giải thích, vẫn phải kiểm tra riêng biểu hiện lâm sàng, yếu tố nguy cơ, điều kiện quan sát và bằng chứng liên quan đến từng bệnh.
+
+\paragraph{Liên kết bệnh lý với giải phẫu.}
+Thuộc tính \textit{Finding site} của SNOMED CT xác định vị trí cơ thể bị ảnh hưởng bởi một tình trạng có giá trị thuộc phân cấp \textit{Body structure} trong chính SNOMED CT \cite{ref19}, không trực tiếp thuộc FMA. Vì vậy, cần phân biệt quan hệ bệnh -- vị trí trong một tài nguyên (ở đây là SNOMED CT) với ánh xạ khái niệm giải phẫu giữa các tài nguyên (giữa SNOMED CT và FMA). Nếu cần liên kết ra ngoài SNOMED CT, sự tương ứng phải được kiểm tra theo định nghĩa, mức độ chi tiết và phạm vi khái niệm chứ không chỉ theo tên gọi.
+
+FMA-RadLex cung cấp một ví dụ về xử lý yêu cầu này ở thành phần giải phẫu của RadLex. Nghiên cứu không chỉ ghép các thuật ngữ tương ứng mà còn nhập cấu trúc phân loại từ FMA và phân biệt rõ quan hệ \texttt{is\_a} với \texttt{part\_of} \cite{ref17}. Kết quả cho thấy việc liên kết cần bảo toàn ngữ nghĩa của quan hệ. Tuy nhiên, kết quả FMA-RadLex không tự xác lập ánh xạ SNOMED CT--FMA hoặc hoàn thiện chuỗi bệnh -- giải phẫu -- dấu hiệu cho bài toán đang xét.
+
+\paragraph{Liên kết bệnh lý với dấu hiệu và mô tả kiểu hình.}
+Trong SNOMED CT, \textit{Associated morphology} mô tả biến đổi hình thái đặc trưng ở mức mô hoặc tế bào \cite{ref19} nhưng thuộc tính này không thể mặc nhiên diễn giải thành quan hệ ``bệnh có dấu hiệu X-quang''. RadLex hỗ trợ chuẩn hóa thuật ngữ quan sát hình ảnh \cite{ref16}, nhưng sự hiện diện của một thuật ngữ cũng không đủ để khẳng định có liên kết từ thuật ngữ đó đến từng bệnh cụ thể.
+
+Trong nhóm bệnh loạn sản xương, BDO sử dụng quan hệ \texttt{characterized\_by} để nối bệnh với kiểu hình hoặc đột biến gen. Lớp \textit{Phenotypic Composite} mô tả kiểu hình thông qua quan hệ \texttt{describes} với cấu trúc giải phẫu và \texttt{has\_quality} với thuộc tính; mô hình còn cho phép kết hợp các thuộc tính và yếu tố định tính \cite{ref18}. Ví dụ, bài báo biểu diễn ``vùng thấu quang hình bầu dục ở đầu trên xương đùi'' bằng cách phối hợp cấu trúc xương đùi, vị trí đầu trên và đặc tính của vùng thấu quang. Đây là ví dụ về biểu diễn một mô tả hình ảnh thành các thành phần có ngữ nghĩa nhưng không phải bằng chứng rằng dấu hiệu ấy đã được định vị trên ảnh của một bệnh nhân cụ thể.
+
+Ngoài ra, cũng cần phân biệt các liên kết đã có với khả năng mở rộng của mô hình. Theo Groza và cộng sự \cite{ref18}, \textit{Phenotypic Composite} đóng vai trò khung để bổ sung những mô tả chưa được bao phủ bởi các ontology kiểu hình; việc lựa chọn các khái niệm con của FMA, PATO và chuyên biệt hóa liên kết cho từng bệnh được dành cho cộng đồng chuyên gia. Do đó, có cơ sở ghi nhận sự tồn tại của mô hình bệnh -- kiểu hình -- giải phẫu, nhưng không thể suy ra rằng đã có đủ toàn bộ liên kết cần cho Med-CVQA X-quang xương.
+
+\paragraph{Bằng chứng trên ảnh và tri thức ở mức ca bệnh.}
+Mejino và cộng sự phân biệt thực thể giải phẫu trong cơ thể với biểu diễn của thực thể đó trên ảnh, đồng thời đề xuất tách việc biểu diễn các phát hiện hình ảnh khỏi các thực thể giải phẫu \cite{ref17}. Phân biệt này đặc biệt quan trọng khi hệ thống phải trả lời về một ảnh cụ thể bởi vì biết một dấu hiệu thuộc vị trí giải phẫu nào không đồng nghĩa với việc đã xác nhận dấu hiệu hiện diện trên ảnh.
+
+Ở mức ứng dụng, SKELETOME sử dụng BDO để chú thích ca bệnh và hỗ trợ cộng đồng chuyên gia cập nhật tri thức. Công trình mô tả chú thích ngữ nghĩa cho bản tóm tắt lâm sàng và chú thích thủ công ảnh X-quang \cite{ref18}. Đây là một tiền lệ gắn ontology với dữ liệu ca bệnh và hình ảnh, nhưng không phải kết quả đánh giá một hệ thống tự động nhận diện, định vị dấu hiệu và trả lời câu hỏi trên ảnh. Đối với Med-CVQA, mối liên hệ từ tri thức bệnh học đến quan sát và vùng ảnh vẫn cần được thiết lập, kiểm chứng trong ngữ cảnh của từng ca.
+
+\subsection{Hạn chế}
+Hạn chế đầu tiên là sự khác biệt về phạm vi và mục đích biểu diễn. FMA lấy cấu trúc giải phẫu làm trọng tâm, RadLex phục vụ thuật ngữ chẩn đoán hình ảnh, còn SNOMED CT tổ chức các khái niệm và quan hệ lâm sàng \cite{ref13, ref14, ref16}. BDO tập trung vào loạn sản xương di truyền, nên kết quả biểu diễn trong nhóm bệnh này không thể được xem là độ bao phủ cho toàn bộ bệnh lý xương \cite{ref18}. Tương tự, phạm vi thử nghiệm của FMA-RadLex năm 2008 chỉ gồm một số vùng giải phẫu nên các nhận xét về RadLex trong nghiên cứu này cần được hiểu theo bối cảnh của công trình, không mặc nhiên áp dụng được cho mọi bản phát hành sau này \cite{ref17}.
+
+Hạn chế thứ hai là khoảng cách giữa quan hệ định nghĩa và tri thức phục vụ giải thích. Các thuộc tính \textit{Finding site}, \textit{Associated morphology}, \textit{Due to}, \textit{Causative agent} và \textit{Clinical course} của SNOMED CT mở ra khả năng khai thác vị trí, hình thái, nguyên nhân và diễn tiến \cite{ref19}. Tuy nhiên, cần kiểm tra các quan hệ thực sự có trên từng khái niệm thay vì suy ra rằng một định nghĩa bệnh cung cấp đầy đủ cơ chế bệnh sinh, biểu hiện thường gặp và căn cứ chẩn đoán. Với các mô hình bệnh kiểu hình như BDO, cũng cần phân biệt khả năng biểu diễn với nội dung đã được chuyên gia bổ sung và thẩm định \cite{ref18}.
+
+Hạn chế thứ ba liên quan đến bằng chứng và độ không chắc chắn. Theo hướng dẫn chính thức, biểu diễn tri thức không chắc chắn hoặc mang tính xác suất nằm ngoài phạm vi mô hình hóa định nghĩa khái niệm của SNOMED CT \cite{ref20}. Trong công trình BDO, SKELETOME có cơ chế hỗ trợ chẩn đoán dựa trên khai phá luật kết hợp từ dữ liệu bệnh nhân, kết hợp với các tiên đề để tính xếp hạng xác suất \cite{ref18}. Điều này cho thấy cần phân biệt ontology với cơ chế suy luận thống kê sử dụng ontology bởi vì quan hệ hình thức không tự cung cấp xác suất chẩn đoán và cơ chế xếp hạng cũng không thay thế việc kiểm chứng dấu hiệu trên ảnh cụ thể.
+
+Như vậy, khoảng trống không phải là hoàn toàn chưa có liên kết giữa bệnh, giải phẫu và biểu hiện. FMA-RadLex và BDO đã cung cấp những tiền lệ tích hợp ở các phạm vi khác nhau \cite{ref17, ref18}. Vấn đề đối với Med-CVQA X-quang xương là xác định mức độ bao phủ trên tập bệnh và câu hỏi mục tiêu, kiểm tra ngữ nghĩa của các quan hệ, đồng thời kết nối tri thức với bằng chứng quan sát được trên ảnh. Những liên kết hoặc nội dung bệnh học bổ sung cần được ghi rõ nguồn, điều kiện áp dụng và phân biệt với quan hệ nguyên gốc của ontology. Đây là cơ sở để xác định yêu cầu đối với lớp tri thức phục vụ hỏi đáp và giải thích, thay vì mặc định rằng việc ghép các tài nguyên hiện có đã tạo thành một biểu diễn hoàn chỉnh.
